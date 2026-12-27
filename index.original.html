@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lentera Biru Press AI — Asisten Penulisan Jurnalistik</title>
+  <!-- Google Fonts: Inter & Merriweather -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Merriweather', 'serif'],
+          },
+          colors: {
+            editorial: {
+              red: '#C81E1E',
+              redHover: '#9B1C1C',
+              dark: '#111827',
+              gray: '#4B5563',
+              lightGray: '#F9FAFB',
+              border: '#E5E7EB'
+            },
+            lentera: {
+              blue: '#1D4ED8',
+              blueHover: '#1E40AF',
+              blueLight: '#EFF6FF'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .editable-news:focus {
+      outline: 2px solid #C81E1E;
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+    .verify-badge {
+      background-color: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FDE68A;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85em;
+      font-weight: 600;
+    }
+    .nav-tab.active {
+      color: #C81E1E;
+      border-bottom-color: #C81E1E;
+      background-color: #FEF2F2;
+    }
+  </style>
+</head>
+<body class="bg-white text-editorial-dark font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-red-100 selection:text-editorial-red">
+
+  <!-- Header & Navigasi Multi-Halaman -->
+  <header class="border-b border-editorial-border sticky top-0 bg-white/95 backdrop-blur-sm z-30">
+    <div class="max-w-5xl mx-auto px-4 pt-3 pb-0">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center space-x-2.5">
+          <span class="w-3.5 h-3.5 bg-lentera-blue inline-block rounded-full ring-2 ring-blue-100"></span>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-editorial-dark leading-none">
+              Lentera Biru <span class="text-editorial-red">Press AI</span>
+            </h1>
+            <p class="text-[11px] text-gray-500 mt-0.5 hidden sm:block">Asisten Penulisan Jurnalistik Presisi &amp; Faktual</p>
+          </div>
+        </div>
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-lentera-blue bg-lentera-blueLight border border-blue-200 px-2.5 py-1 rounded">
+          Meja Redaksi
+        </span>
+      </div>
+
+      <!-- Navigasi 4 Halaman Utama -->
+      <nav class="flex overflow-x-auto gap-1 -mb-px no-scrollbar" aria-label="Navigasi Halaman">
+        <button
+          type="button"
+          onclick="switchPage('news')"
+          id="tab-news"
+          class="nav-tab active shrink-0 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-600 hover:text-editorial-dark transition rounded-t-md cursor-pointer"
+        >
+          1. Draf Berita (5W+1H)
+        </button>
+        <button
+          type="button"
+          onclick="switchPage('editorial')"
+          id="tab-editorial"
+          class="nav-tab shrink-0 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-600 hover:text-editorial-dark transition rounded-t-md cursor-pointer"
+        >
+          2. Cek Editorial &amp; PUEBI
+        </button>
+        <button
+          type="button"
+          onclick="switchPage('headline')"
+          id="tab-headline"
+          class="nav-tab shrink-0 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-600 hover:text-editorial-dark transition rounded-t-md cursor-pointer"
+        >
+          3. Headline &amp; Angle
+        </button>
+        <button
+          type="button"
+          onclick="switchPage('interview')"
+          id="tab-interview"
+          class="nav-tab shrink-0 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-600 hover:text-editorial-dark transition rounded-t-md cursor-pointer"
+        >
+          4. Panduan Wawancara
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="max-w-5xl mx-auto px-4 py-6 sm:py-8 flex-grow w-full">
+
+    <!-- Kotak Notifikasi Global -->
+    <div id="toastMessage" class="hidden mb-6 p-4 rounded-md border text-sm transition-all flex items-start justify-between">
+      <div id="toastContent" class="pr-2 leading-relaxed"></div>
+      <button type="button" onclick="hideToast()" class="text-gray-400 hover:text-gray-700 font-bold ml-4 text-base cursor-pointer">✕</button>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- PAGE 1: AI NEWS WRITING ASSISTANT (5W+1H & Piramida Terbalik)    -->
+    <!-- ================================================================ -->
+    <section id="page-news" class="page-view">
+      <div class="mb-6">
+        <h2 class="text-lg sm:text-xl font-bold text-editorial-dark mb-1">AI News Writing Assistant</h2>
+        <p class="text-sm text-editorial-gray">
+          Susun draf berita cepat, terstruktur, objektif, dan manusiawi menggunakan pola 5W+1H serta piramida terbalik.
+        </p>
+      </div>
+
+      <form id="newsForm" onsubmit="event.preventDefault(); handleGenerateNews();" class="space-y-5 mb-8">
+        <!-- Bagian 1: Identitas -->
+        <div class="bg-white border border-editorial-border rounded-lg p-5 shadow-xs">
+          <div class="flex items-center gap-2 mb-4 pb-2 border-b border-gray-100">
+            <span class="text-xs font-bold uppercase tracking-wider text-editorial-red">Bagian 1</span>
+            <h3 class="text-sm font-bold text-editorial-dark">Identitas Liputan &amp; Lokasi</h3>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label for="tempTitle" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">
+                Judul Sementara <span class="text-gray-400 font-normal lowercase">(opsional)</span>
+              </label>
+              <input type="text" id="tempTitle" class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red focus:ring-1 focus:ring-editorial-red outline-none" placeholder="Contoh: Pemkot Surabaya Resmikan Jalur Sepeda Baru">
+            </div>
+            <div>
+              <label for="topic" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Topik Berita <span class="text-editorial-red">*</span></label>
+              <input type="text" id="topic" required class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red focus:ring-1 focus:ring-editorial-red outline-none" placeholder="Contoh: Transportasi Publik / Kebijakan Ekonomi">
+            </div>
+            <div>
+              <label for="location" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Lokasi Kejadian <span class="text-editorial-red">*</span></label>
+              <input type="text" id="location" required class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red focus:ring-1 focus:ring-editorial-red outline-none" placeholder="Contoh: Surabaya / Jakarta Pusat">
+            </div>
+            <div>
+              <label for="eventDate" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Tanggal Kejadian</label>
+              <input type="text" id="eventDate" class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red focus:ring-1 focus:ring-editorial-red outline-none" placeholder="Contoh: Senin, 28 Desember 2026">
+            </div>
+            <div>
+              <label for="eventTime" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Waktu Kejadian</label>
+              <input type="text" id="eventTime" class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red focus:ring-1 focus:ring-editorial-red outline-none" placeholder="Contoh: Pukul 09.00 WIB">
+            </div>
+          </div>
+        </div>
+
+        <!-- Bagian 2: Narasumber & Kutipan -->
+        <div class="bg-white border border-editorial-border rounded-lg p-5 shadow-xs">
+          <div class="flex items-center gap-2 mb-4 pb-2 border-b border-gray-100">
+            <span class="text-xs font-bold uppercase tracking-wider text-editorial-red">Bagian 2</span>
+            <h3 class="text-sm font-bold text-editorial-dark">Narasumber &amp; Kutipan</h3>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label for="sourcePerson" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Narasumber (Nama &amp; Jabatan)</label>
+              <input type="text" id="sourcePerson" class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red focus:ring-1 focus:ring-editorial-red outline-none" placeholder="Contoh: Budi Santoso (Kepala Dinas Perhubungan)">
+            </div>
+            <div>
+              <label for="quote" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Kutipan Langsung / Tidak Langsung</label>
+              <textarea id="quote" rows="2" class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red focus:ring-1 focus:ring-editorial-red outline-none leading-relaxed" placeholder="Masukkan kutipan narasumber tanpa mengubah maknanya..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bagian 3: Fakta & Kronologi -->
+        <div class="bg-white border border-editorial-border rounded-lg p-5 shadow-xs">
+          <div class="flex items-center gap-2 mb-4 pb-2 border-b border-gray-100">
+            <span class="text-xs font-bold uppercase tracking-wider text-editorial-red">Bagian 3</span>
+            <h3 class="text-sm font-bold text-editorial-dark">Fakta Utama, Data &amp; Kronologi</h3>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <label for="mainFacts" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Fakta Utama (5W+1H) <span class="text-editorial-red">*</span></label>
+              <textarea id="mainFacts" rows="4" required class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red focus:ring-1 focus:ring-editorial-red outline-none leading-relaxed" placeholder="Apa yang terjadi, siapa yang terlibat, mengapa terjadi, dan dampaknya..."></textarea>
+            </div>
+            <div>
+              <label for="chronology" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Kronologi Kejadian</label>
+              <textarea id="chronology" rows="3" class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red focus:ring-1 focus:ring-editorial-red outline-none leading-relaxed" placeholder="Urutan peristiwa dari awal hingga situasi terkini..."></textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="dataStats" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Data / Statistik</label>
+                <textarea id="dataStats" rows="2" class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red focus:ring-1 focus:ring-editorial-red outline-none" placeholder="Angka, persentase, anggaran, jumlah terdampak..."></textarea>
+              </div>
+              <div>
+                <label for="additionalSources" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Sumber Tambahan</label>
+                <textarea id="additionalSources" rows="2" class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red focus:ring-1 focus:ring-editorial-red outline-none" placeholder="Laporan saksi, rilis resmi, data instansi..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bagian 4: Format -->
+        <div class="bg-white border border-editorial-border rounded-lg p-5 shadow-xs">
+          <div class="flex items-center gap-2 mb-4 pb-2 border-b border-gray-100">
+            <span class="text-xs font-bold uppercase tracking-wider text-editorial-red">Bagian 4</span>
+            <h3 class="text-sm font-bold text-editorial-dark">Pengaturan Format &amp; Redaksional</h3>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label for="newsType" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Jenis Tulisan</label>
+              <select id="newsType" class="w-full p-2.5 bg-white text-sm border border-editorial-border rounded-md focus:border-editorial-red outline-none font-medium">
+                <option value="Hard News" selected>Hard News</option>
+                <option value="Liputan">Liputan</option>
+                <option value="Hot News">Hot News</option>
+                <option value="Feature">Feature</option>
+                <option value="Interview">Interview</option>
+                <option value="Analisis">Analisis</option>
+              </select>
+            </div>
+            <div>
+              <label for="targetAudience" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Target Pembaca</label>
+              <select id="targetAudience" class="w-full p-2.5 bg-white text-sm border border-editorial-border rounded-md focus:border-editorial-red outline-none font-medium">
+                <option value="Umum" selected>Umum</option>
+                <option value="Lokal">Lokal</option>
+                <option value="Akademik">Akademik</option>
+                <option value="Profesional">Profesional</option>
+              </select>
+            </div>
+            <div>
+              <label for="writingStyle" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Gaya Bahasa</label>
+              <select id="writingStyle" class="w-full p-2.5 bg-white text-sm border border-editorial-border rounded-md focus:border-editorial-red outline-none font-medium">
+                <option value="Straight News" selected>Straight News</option>
+                <option value="Media Lokal Profesional">Media Lokal Profesional</option>
+                <option value="Nasional">Nasional</option>
+                <option value="Investigatif">Investigatif</option>
+                <option value="Human Interest">Human Interest</option>
+                <option value="Feature">Feature</option>
+                <option value="Formal">Formal</option>
+              </select>
+            </div>
+            <div>
+              <label for="wordLength" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Panjang Tulisan</label>
+              <select id="wordLength" onchange="toggleCustomWordLength(this.value)" class="w-full p-2.5 bg-white text-sm border border-editorial-border rounded-md focus:border-editorial-red outline-none font-medium">
+                <option value="300 kata">300 kata</option>
+                <option value="500 kata" selected>500 kata</option>
+                <option value="700 kata">700 kata</option>
+                <option value="1.000 kata">1.000 kata</option>
+                <option value="Custom">Custom...</option>
+              </select>
+            </div>
+          </div>
+          <div id="customWordContainer" class="hidden mt-3 pt-3 border-t border-gray-100 max-w-xs">
+            <label for="customWords" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1">Jumlah Kata Kustom (100–2500)</label>
+            <div class="flex items-center gap-2">
+              <input type="number" id="customWords" min="100" max="2500" step="50" placeholder="450" class="w-32 p-2 text-sm border border-editorial-border rounded-md focus:border-editorial-red outline-none">
+              <span class="text-xs text-gray-500 font-medium">kata</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <button type="submit" id="btnGenerate" class="w-full sm:w-auto px-8 py-3 bg-editorial-red hover:bg-editorial-redHover text-white font-semibold text-sm tracking-wide rounded-md transition shadow-xs flex items-center justify-center gap-2 cursor-pointer">
+            <span id="spinnerGen" class="hidden animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
+            <span id="btnGenText">GENERATE BERITA</span>
+          </button>
+          <button type="button" onclick="handleReset()" class="text-xs text-gray-500 hover:text-editorial-red font-medium py-2 px-3 underline underline-offset-4 cursor-pointer">
+            Reset Formulir
+          </button>
+        </div>
+      </form>
+
+      <!-- Hasil Berita -->
+      <div id="resultSection" class="hidden pt-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-editorial-border">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-editorial-red bg-red-50 border border-red-200 px-2 py-0.5 rounded">Naskah Redaksi</span>
+            <h3 class="text-lg font-bold text-editorial-dark">HASIL BERITA</h3>
+            <span id="resultWordCount" class="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">0 kata</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="sendToEditorial()" class="text-xs font-semibold bg-lentera-blueLight hover:bg-blue-100 text-lentera-blue border border-blue-200 px-3 py-1.5 rounded transition cursor-pointer">
+              Kirim ke Cek PUEBI →
+            </button>
+            <button type="button" onclick="sendToHeadline()" class="text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-editorial-dark border border-gray-200 px-3 py-1.5 rounded transition cursor-pointer">
+              Buat Headline &amp; Angle →
+            </button>
+          </div>
+        </div>
+
+        <article class="bg-white border border-editorial-border rounded-lg p-6 sm:p-8 shadow-xs mb-4">
+          <div class="mb-5 pb-4 border-b border-gray-100">
+            <div class="text-xs text-editorial-gray mb-1 uppercase font-semibold tracking-wider">Judul Berita</div>
+            <h4 id="newsHeadline" contenteditable="false" class="editable-news text-xl sm:text-2xl font-bold text-editorial-dark leading-snug"></h4>
+          </div>
+          <div>
+            <div class="text-xs text-editorial-gray mb-2 uppercase font-semibold tracking-wider">Isi Berita</div>
+            <div id="newsBody" contenteditable="false" class="editable-news font-serif text-gray-800 text-base sm:text-lg leading-relaxed whitespace-pre-wrap"></div>
+          </div>
+        </article>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 p-3 bg-gray-50 border border-editorial-border rounded-lg">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="handleCopyNews()" class="px-4 py-2 bg-white hover:bg-gray-100 text-editorial-dark text-xs sm:text-sm font-semibold border border-editorial-border rounded cursor-pointer">Copy Naskah</button>
+            <button type="button" id="btnEditToggle" onclick="toggleEditMode()" class="px-4 py-2 bg-white hover:bg-gray-100 text-editorial-dark text-xs sm:text-sm font-semibold border border-editorial-border rounded cursor-pointer">Edit</button>
+          </div>
+          <button type="button" onclick="handleGenerateNews()" class="px-4 py-2 bg-editorial-red hover:bg-editorial-redHover text-white text-xs sm:text-sm font-semibold rounded cursor-pointer">Generate Ulang</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PAGE 2: CEK EDITORIAL & PUEBI OTOMATIS                           -->
+    <!-- ================================================================ -->
+    <section id="page-editorial" class="page-view hidden">
+      <div class="mb-6">
+        <h2 class="text-lg sm:text-xl font-bold text-editorial-dark mb-1">Cek Editorial &amp; PUEBI Otomatis</h2>
+        <p class="text-sm text-editorial-gray">
+          Periksa ejaan baku, tanda baca, tata bahasa, dan keselarasan kaidah jurnalistik Indonesia secara instan tanpa mengubah fakta.
+        </p>
+      </div>
+
+      <div class="bg-white border border-editorial-border rounded-lg p-5 shadow-xs mb-6">
+        <label for="editorialInput" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-2">
+          Naskah Berita yang Akan Diperiksa
+        </label>
+        <textarea id="editorialInput" rows="8" class="w-full p-3.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red focus:ring-1 focus:ring-editorial-red outline-none leading-relaxed font-serif" placeholder="Tempel naskah berita di sini atau klik 'Kirim ke Cek PUEBI' dari halaman Draf Berita..."></textarea>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <button type="button" id="btnCheckPuebi" onclick="handleEditorialCheck()" class="px-6 py-2.5 bg-lentera-blue hover:bg-lentera-blueHover text-white font-semibold text-sm rounded-md flex items-center gap-2 cursor-pointer">
+            <span id="spinnerPuebi" class="hidden animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
+            <span>Periksa Editorial &amp; PUEBI</span>
+          </button>
+          <button type="button" onclick="document.getElementById('editorialInput').value=''" class="text-xs text-gray-500 hover:text-editorial-red underline cursor-pointer">Bersihkan</button>
+        </div>
+      </div>
+
+      <div id="editorialResult" class="hidden space-y-5">
+        <div class="bg-amber-50 border border-amber-200 rounded-lg p-5">
+          <h3 class="text-sm font-bold text-amber-900 uppercase tracking-wider mb-3">Catatan Koreksi Redaksional &amp; PUEBI</h3>
+          <ul id="editorialNotes" class="space-y-2 text-sm text-amber-900 list-disc pl-5"></ul>
+        </div>
+        <div class="bg-white border border-editorial-border rounded-lg p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
+            <h3 class="text-sm font-bold text-editorial-dark uppercase tracking-wider">Naskah Hasil Perbaikan</h3>
+            <button type="button" onclick="copyTextById('editorialCorrected')" class="text-xs font-semibold bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded cursor-pointer">Copy Hasil</button>
+          </div>
+          <div id="editorialCorrected" class="font-serif text-gray-800 text-base leading-relaxed whitespace-pre-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PAGE 3: SMART HEADLINE & ANGLE GENERATOR                         -->
+    <!-- ================================================================ -->
+    <section id="page-headline" class="page-view hidden">
+      <div class="mb-6">
+        <h2 class="text-lg sm:text-xl font-bold text-editorial-dark mb-1">Smart Headline &amp; Angle Generator</h2>
+        <p class="text-sm text-editorial-gray">
+          Hasilkan rekomendasi judul yang memikat dan klik-layak tanpa clickbait, lengkap dengan sudut pandang (*angle*) liputan yang tajam.
+        </p>
+      </div>
+
+      <div class="bg-white border border-editorial-border rounded-lg p-5 shadow-xs mb-6">
+        <div class="space-y-4">
+          <div>
+            <label for="headlineContext" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Topik atau Ringkasan Naskah</label>
+            <textarea id="headlineContext" rows="5" class="w-full p-3 text-sm border border-editorial-border rounded-md focus:border-editorial-red outline-none leading-relaxed" placeholder="Masukkan ringkasan fakta berita atau isi naskah..."></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="headlineStyle" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Gaya Headline</label>
+              <select id="headlineStyle" class="w-full p-2.5 bg-white text-sm border border-editorial-border rounded-md focus:border-editorial-red outline-none">
+                <option value="Straight News / Informatif">Straight News / Informatif</option>
+                <option value="Digital / Klik-Layak Non-Clickbait">Digital / Klik-Layak Non-Clickbait</option>
+                <option value="Investigatif & Tajam">Investigatif &amp; Tajam</option>
+                <option value="Human Interest / Feature">Human Interest / Feature</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button type="button" id="btnGenAngles" onclick="handleHeadlineAngles()" class="w-full px-6 py-2.5 bg-editorial-red hover:bg-editorial-redHover text-white font-semibold text-sm rounded-md flex items-center justify-center gap-2 cursor-pointer">
+                <span id="spinnerAngles" class="hidden animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
+                <span>Buat Headline &amp; Angle</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="angleResult" class="hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-white border border-editorial-border rounded-lg p-5 shadow-xs">
+          <h3 class="text-sm font-bold text-editorial-dark uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">Rekomendasi Judul (Headline)</h3>
+          <ul id="smartHeadlinesList" class="space-y-2.5"></ul>
+        </div>
+        <div class="bg-white border border-editorial-border rounded-lg p-5 shadow-xs">
+          <h3 class="text-sm font-bold text-editorial-dark uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">Sudut Pandang (Angle) Liputan</h3>
+          <ul id="smartAnglesList" class="space-y-3 text-sm text-gray-800"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PAGE 4: FORM WAWANCARA & NARASUMBER BERBASIS AI                  -->
+    <!-- ================================================================ -->
+    <section id="page-interview" class="page-view hidden">
+      <div class="mb-6">
+        <h2 class="text-lg sm:text-xl font-bold text-editorial-dark mb-1">Form Wawancara &amp; Narasumber Berbasis AI</h2>
+        <p class="text-sm text-editorial-gray">
+          Susun daftar pertanyaan interaktif dan panduan wawancara narasumber secara terstruktur sebelum turun ke lapangan.
+        </p>
+      </div>
+
+      <form onsubmit="event.preventDefault(); handleGenerateInterview();" class="bg-white border border-editorial-border rounded-lg p-5 shadow-xs mb-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="intTopic" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Topik Liputan <span class="text-editorial-red">*</span></label>
+            <input type="text" id="intTopic" required class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red outline-none" placeholder="Contoh: Penanganan Banjir Tahunan">
+          </div>
+          <div>
+            <label for="intSource" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Profil Narasumber <span class="text-editorial-red">*</span></label>
+            <input type="text" id="intSource" required class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red outline-none" placeholder="Contoh: Kepala BPBD / Warga Terdampak / Pakar Tata Kota">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="intGoal" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Tujuan Wawancara</label>
+            <input type="text" id="intGoal" class="w-full p-2.5 text-sm border border-editorial-border rounded-md focus:border-editorial-red outline-none" placeholder="Contoh: Menggali kendala anggaran dan target solusi konkret">
+          </div>
+          <div>
+            <label for="intTone" class="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">Pendekatan Wawancara</label>
+            <select id="intTone" class="w-full p-2.5 bg-white text-sm border border-editorial-border rounded-md focus:border-editorial-red outline-none">
+              <option value="Konfirmasi & Faktual">Konfirmasi &amp; Faktual</option>
+              <option value="Kritis & Mendalam (Investigatif)">Kritis &amp; Mendalam (Investigatif)</option>
+              <option value="Empatik (Human Interest)">Empatik (Human Interest)</option>
+              <option value="Cepat / Doorstop">Cepat / Doorstop</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-1">
+          <button type="submit" id="btnGenInterview" class="px-6 py-2.5 bg-lentera-blue hover:bg-lentera-blueHover text-white font-semibold text-sm rounded-md flex items-center gap-2 cursor-pointer">
+            <span id="spinnerInterview" class="hidden animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
+            <span>Susun Panduan Wawancara</span>
+          </button>
+        </div>
+      </form>
+
+      <div id="interviewResult" class="hidden bg-white border border-editorial-border rounded-lg p-6 shadow-xs space-y-5">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <h3 class="text-base font-bold text-editorial-dark">Panduan &amp; Daftar Pertanyaan Terstruktur</h3>
+          <button type="button" onclick="copyInterviewGuide()" class="text-xs font-semibold bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded cursor-pointer">Copy Panduan</button>
+        </div>
+        <div id="interviewContent" class="space-y-4 text-sm text-gray-800 leading-relaxed"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-editorial-border py-5 bg-white text-center text-xs text-gray-400">
+    <p>Lentera Biru Press AI &mdash; Platform Penulisan Jurnalistik Presisi &amp; Faktual</p>
+  </footer>
+
+  <!-- JAVASCRIPT -->
+  <script>
+    const API_CONFIG = {
+      key: "", // Disediakan otomatis oleh runtime environment
+      model: "gemini-3-flash-preview",
+      endpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent"
+    };
+
+    const EDITORIAL_SYSTEM_PROMPT = `Anda adalah editor dan jurnalis senior media nasional Indonesia.
+Tulis naskah berbahasa Indonesia yang lugas, natural, berirama manusiawi, informatif, dan mudah dibaca.
+Gunakan prinsip 5W+1H dan piramida terbalik.
+Utamakan fakta paling penting pada lead.
+Gunakan paragraf pendek dan kalimat aktif yang bervariasi.
+Hindari frasa klise AI seperti "dalam era digital saat ini", "tidak dapat dipungkiri", "penting untuk dicatat", atau "di sisi lain yang menarik".
+Jangan mengarang nama, angka, lokasi, tanggal, jabatan, maupun kutipan.
+Jangan mengubah makna kutipan narasumber.
+Jika informasi tidak tersedia atau belum jelas, gunakan penanda [PERLU VERIFIKASI].
+Bedakan fakta dengan opini, jangan clickbait, dan jangan melebih-lebihkan peristiwa.`;
+
+    let isEditMode = false;
+
+    function switchPage(pageId) {
+      document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+      document.getElementById(`page-${pageId}`).classList.remove('hidden');
+      document.getElementById(`tab-${pageId}`).classList.add('active');
+      hideToast();
+    }
+
+    function toggleCustomWordLength(val) {
+      const container = document.getElementById('customWordContainer');
+      if (val === 'Custom') {
+        container.classList.remove('hidden');
+        document.getElementById('customWords').focus();
+      } else {
+        container.classList.add('hidden');
+      }
+    }
+
+    async function callGeminiApi(payload) {
+      const url = `${API_CONFIG.endpoint}?key=${API_CONFIG.key}`;
+      const delays = [1000, 2000, 4000, 8000, 16000];
+      for (let attempt = 0; attempt <= 5; attempt++) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) return await res.json();
+          if (attempt === 5) throw new Error(`Gagal menghubungi server AI (Status: ${res.status})`);
+        } catch (err) {
+          if (attempt === 5) throw err;
+        }
+        await new Promise(r => setTimeout(r, delays[attempt]));
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toastMessage');
+      const content = document.getElementById('toastContent');
+      toast.className = 'mb-6 p-4 rounded-md border text-sm transition-all flex items-start justify-between ';
+      if (type === 'error') toast.className += 'bg-red-50 border-red-200 text-red-800';
+      else if (type === 'success') toast.className += 'bg-green-50 border-green-200 text-green-800';
+      else toast.className += 'bg-blue-50 border-blue-200 text-blue-900';
+      content.innerHTML = message;
+      toast.classList.remove('hidden');
+    }
+
+    function hideToast() {
+      document.getElementById('toastMessage').classList.add('hidden');
+    }
+
+    function escapeHtml(text) {
+      return String(text || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+    }
+
+    function renderNewsBody(text) {
+      const safe = escapeHtml(text || "");
+      const highlighted = safe.replace(/\[PERLU VERIFIKASI\]/g, '<span class="verify-badge">[PERLU VERIFIKASI]</span>');
+      document.getElementById('newsBody').innerHTML = highlighted;
+    }
+
+    function updateResultWordCount() {
+      const text = (document.getElementById('newsBody').innerText || '').trim();
+      const count = text ? text.split(/\s+/).length : 0;
+      document.getElementById('resultWordCount').textContent = `${count} kata`;
+    }
+
+    function getFormData() {
+      let wordLengthVal = document.getElementById('wordLength').value;
+      if (wordLengthVal === 'Custom') {
+        const raw = parseInt(document.getElementById('customWords').value.trim(), 10);
+        const safe = (!isNaN(raw) && raw >= 100 && raw <= 2500) ? raw : 500;
+        wordLengthVal = `${safe} kata`;
+      }
+      return {
+        tempTitle: document.getElementById('tempTitle').value.trim(),
+        topic: document.getElementById('topic').value.trim(),
+        location: document.getElementById('location').value.trim(),
+        eventDate: document.getElementById('eventDate').value.trim(),
+        eventTime: document.getElementById('eventTime').value.trim(),
+        sourcePerson: document.getElementById('sourcePerson').value.trim(),
+        quote: document.getElementById('quote').value.trim(),
+        mainFacts: document.getElementById('mainFacts').value.trim(),
+        chronology: document.getElementById('chronology').value.trim(),
+        dataStats: document.getElementById('dataStats').value.trim(),
+        additionalSources: document.getElementById('additionalSources').value.trim(),
+        newsType: document.getElementById('newsType').value,
+        targetAudience: document.getElementById('targetAudience').value,
+        writingStyle: document.getElementById('writingStyle').value,
+        wordLength: wordLengthVal
+      };
+    }
+
+    // PAGE 1: Generate Berita
+    async function handleGenerateNews() {
+      const data = getFormData();
+      if (!data.topic || !data.location || !data.mainFacts) {
+        showToast("Harap lengkapi <strong>Topik</strong>, <strong>Lokasi</strong>, dan <strong>Fakta Utama</strong>.", "error");
+        return;
+      }
+      setBtnLoading('btnGenerate', 'spinnerGen', true, 'MENYUSUN BERITA...', 'GENERATE BERITA');
+      const prompt = `Tulis naskah berita berdasarkan data berikut:
+- Jenis: ${data.newsType} | Target: ${data.targetAudience} | Gaya: ${data.writingStyle} | Target Panjang: ${data.wordLength}
+- Judul Sementara: ${data.tempTitle || '(buat judul baru)'}
+- Topik: ${data.topic}
+- Lokasi: ${data.location}
+- Tanggal/Waktu: ${data.eventDate || '-'} / ${data.eventTime || '-'}
+- Narasumber: ${data.sourcePerson || '-'}
+- Kutipan: ${data.quote || '-'}
+- Fakta Utama: ${data.mainFacts}
+- Kronologi: ${data.chronology || '-'}
+- Data/Statistik: ${data.dataStats || '-'}
+- Sumber Tambahan: ${data.additionalSources || '-'}
+
+Keluarkan JSON: {"judul": "...", "isi": "naskah dengan dateline kota dan paragraf pendek dipisah dua newline"}.`;
+
+      try {
+        const res = await callGeminiApi({
+          contents: [{ parts: [{ text: prompt }] }],
+          systemInstruction: { parts: [{ text: EDITORIAL_SYSTEM_PROMPT }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: { judul: { type: "STRING" }, isi: { type: "STRING" } },
+              required: ["judul", "isi"]
+            }
+          }
+        });
+        const out = JSON.parse(res.candidates[0].content.parts[0].text);
+        document.getElementById('newsHeadline').textContent = out.judul || "Naskah Berita";
+        renderNewsBody(out.isi || "");
+        updateResultWordCount();
+        document.getElementById('resultSection').classList.remove('hidden');
+        setEditMode(false);
+        document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+        showToast("Draf berita berhasil disusun.", "success");
+      } catch (err) {
+        showToast("Gagal menyusun berita: " + err.message, "error");
+      } finally {
+        setBtnLoading('btnGenerate', 'spinnerGen', false, 'MENYUSUN BERITA...', 'GENERATE BERITA');
+      }
+    }
+
+    function toggleEditMode() { setEditMode(!isEditMode); }
+
+    function setEditMode(active) {
+      isEditMode = active;
+      const h = document.getElementById('newsHeadline');
+      const b = document.getElementById('newsBody');
+      const btn = document.getElementById('btnEditToggle');
+      h.contentEditable = b.contentEditable = isEditMode ? "true" : "false";
+      if (isEditMode) {
+        btn.textContent = "Selesai Edit";
+        btn.className = "px-4 py-2 bg-editorial-red text-white text-xs sm:text-sm font-semibold rounded cursor-pointer";
+        b.addEventListener('input', updateResultWordCount);
+        h.focus();
+      } else {
+        btn.textContent = "Edit";
+        btn.className = "px-4 py-2 bg-white hover:bg-gray-100 text-editorial-dark text-xs sm:text-sm font-semibold border border-editorial-border rounded cursor-pointer";
+        b.removeEventListener('input', updateResultWordCount);
+        renderNewsBody(b.innerText.trim());
+        updateResultWordCount();
+      }
+    }
+
+    function handleCopyNews() {
+      const full = `${document.getElementById('newsHeadline').innerText.trim()}\n\n${document.getElementById('newsBody').innerText.trim()}`;
+      copyRawText(full, "Naskah berita berhasil disalin.");
+    }
+
+    function handleReset() {
+      document.getElementById('newsForm').reset();
+      document.getElementById('customWordContainer').classList.add('hidden');
+      document.getElementById('resultSection').classList.add('hidden');
+      setEditMode(false);
+      hideToast();
+    }
+
+    function sendToEditorial() {
+      const text = `${document.getElementById('newsHeadline').innerText.trim()}\n\n${document.getElementById('newsBody').innerText.trim()}`;
+      document.getElementById('editorialInput').value = text;
+      switchPage('editorial');
+    }
+
+    function sendToHeadline() {
+      const text = `${document.getElementById('newsHeadline').innerText.trim()}\n\n${document.getElementById('newsBody').innerText.trim()}`;
+      document.getElementById('headlineContext').value = text.slice(0, 1500);
+      switchPage('headline');
+    }
+
+    // PAGE 2: Cek Editorial & PUEBI
+    async function handleEditorialCheck() {
+      const text = document.getElementById('editorialInput').value.trim();
+      if (!text) {
+        showToast("Masukkan naskah yang ingin diperiksa terlebih dahulu.", "error");
+        return;
+      }
+      setBtnLoading('btnCheckPuebi', 'spinnerPuebi', true);
+      const prompt = `Audit naskah berita berikut berdasarkan kaidah PUEBI/EYD, tanda baca, tata bahasa baku, kalimat efektif, dan prinsip jurnalistik Indonesia. JANGAN mengubah fakta, nama, angka, atau kutipan.\n\nNaskah:\n${text}\n\nKeluarkan JSON: {"catatan": ["poin koreksi 1", ...], "naskah_perbaikan": "..."}`;
+      try {
+        const res = await callGeminiApi({
+          contents: [{ parts: [{ text: prompt }] }],
+          systemInstruction: { parts: [{ text: EDITORIAL_SYSTEM_PROMPT }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                catatan: { type: "ARRAY", items: { type: "STRING" } },
+                naskah_perbaikan: { type: "STRING" }
+              },
+              required: ["catatan", "naskah_perbaikan"]
+            }
+          }
+        });
+        const out = JSON.parse(res.candidates[0].content.parts[0].text);
+        const notesEl = document.getElementById('editorialNotes');
+        notesEl.innerHTML = '';
+        (out.catatan || []).forEach(n => {
+          const li = document.createElement('li');
+          li.textContent = n;
+          notesEl.appendChild(li);
+        });
+        document.getElementById('editorialCorrected').textContent = out.naskah_perbaikan || text;
+        document.getElementById('editorialResult').classList.remove('hidden');
+        showToast("Pemeriksaan Editorial & PUEBI selesai.", "success");
+      } catch (err) {
+        showToast("Gagal memeriksa naskah: " + err.message, "error");
+      } finally {
+        setBtnLoading('btnCheckPuebi', 'spinnerPuebi', false);
+      }
+    }
+
+    // PAGE 3: Smart Headline & Angle
+    async function handleHeadlineAngles() {
+      const ctx = document.getElementById('headlineContext').value.trim();
+      const style = document.getElementById('headlineStyle').value;
+      if (!ctx) {
+        showToast("Masukkan topik atau ringkasan naskah.", "error");
+        return;
+      }
+      setBtnLoading('btnGenAngles', 'spinnerAngles', true);
+      const prompt = `Berdasarkan bahan berikut:\n${ctx}\n\nGaya Headline: ${style}\nBuat 5 rekomendasi headline klik-layak tanpa clickbait dan 3 rekomendasi sudut pandang (angle) liputan yang tajam.\nKeluarkan JSON: {"headlines": ["..."], "angles": [{"judul_angle": "...", "penjelasan": "..."}]}`;
+      try {
+        const res = await callGeminiApi({
+          contents: [{ parts: [{ text: prompt }] }],
+          systemInstruction: { parts: [{ text: EDITORIAL_SYSTEM_PROMPT }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                headlines: { type: "ARRAY", items: { type: "STRING" } },
+                angles: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: { judul_angle: { type: "STRING" }, penjelasan: { type: "STRING" } },
+                    required: ["judul_angle", "penjelasan"]
+                  }
+                }
+              },
+              required: ["headlines", "angles"]
+            }
+          }
+        });
+        const out = JSON.parse(res.candidates[0].content.parts[0].text);
+        const hList = document.getElementById('smartHeadlinesList');
+        hList.innerHTML = '';
+        (out.headlines || []).forEach(title => {
+          const li = document.createElement('li');
+          li.className = 'p-2.5 bg-gray-50 border border-gray-200 rounded flex justify-between items-center gap-2';
+          li.innerHTML = `<span class="text-sm font-medium text-gray-900">${escapeHtml(title)}</span><button type="button" class="text-xs bg-white border border-gray-300 hover:border-editorial-red px-2.5 py-1 rounded shrink-0 cursor-pointer">Pakai</button>`;
+          li.querySelector('button').onclick = () => {
+            document.getElementById('newsHeadline').textContent = title;
+            showToast("Headline diterapkan ke halaman Draf Berita.", "success");
+          };
+          hList.appendChild(li);
+        });
+        const aList = document.getElementById('smartAnglesList');
+        aList.innerHTML = '';
+        (out.angles || []).forEach(a => {
+          const li = document.createElement('li');
+          li.className = 'p-3 bg-lentera-blueLight/60 border border-blue-100 rounded';
+          li.innerHTML = `<div class="font-bold text-lentera-blue mb-1">${escapeHtml(a.judul_angle)}</div><div class="text-xs text-gray-700 leading-relaxed">${escapeHtml(a.penjelasan)}</div>`;
+          aList.appendChild(li);
+        });
+        document.getElementById('angleResult').classList.remove('hidden');
+        showToast("Rekomendasi Headline & Angle berhasil dibuat.", "success");
+      } catch (err) {
+        showToast("Gagal membuat headline & angle: " + err.message, "error");
+      } finally {
+        setBtnLoading('btnGenAngles', 'spinnerAngles', false);
+      }
+    }
+
+    // PAGE 4: Form Wawancara & Narasumber
+    async function handleGenerateInterview() {
+      const topic = document.getElementById('intTopic').value.trim();
+      const source = document.getElementById('intSource').value.trim();
+      const goal = document.getElementById('intGoal').value.trim();
+      const tone = document.getElementById('intTone').value;
+      if (!topic || !source) {
+        showToast("Harap isi Topik Liputan dan Profil Narasumber.", "error");
+        return;
+      }
+      setBtnLoading('btnGenInterview', 'spinnerInterview', true);
+      const prompt = `Susun panduan wawancara jurnalistik terstruktur:\n- Topik: ${topic}\n- Narasumber: ${source}\n- Tujuan: ${goal || 'Mendapatkan fakta utama dan konfirmasi'}\n- Pendekatan: ${tone}\n\nKelompokkan pertanyaan menjadi: Pembuka, Inti (5W+1H), Pendalaman/Kritis, dan Penutup.\nKeluarkan JSON: {"bagian": [{"kategori": "...", "pertanyaan": ["..."]}]}`;
+      try {
+        const res = await callGeminiApi({
+          contents: [{ parts: [{ text: prompt }] }],
+          systemInstruction: { parts: [{ text: EDITORIAL_SYSTEM_PROMPT }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                bagian: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      kategori: { type: "STRING" },
+                      pertanyaan: { type: "ARRAY", items: { type: "STRING" } }
+                    },
+                    required: ["kategori", "pertanyaan"]
+                  }
+                }
+              },
+              required: ["bagian"]
+            }
+          }
+        });
+        const out = JSON.parse(res.candidates[0].content.parts[0].text);
+        const container = document.getElementById('interviewContent');
+        container.innerHTML = '';
+        (out.bagian || []).forEach(sec => {
+          const div = document.createElement('div');
+          div.className = 'p-4 bg-gray-50 border border-gray-200 rounded-md';
+          const items = (sec.pertanyaan || []).map(q => `<li>${escapeHtml(q)}</li>`).join('');
+          div.innerHTML = `<h4 class="font-bold text-editorial-dark uppercase text-xs tracking-wider mb-2 text-lentera-blue">${escapeHtml(sec.kategori)}</h4><ol class="list-decimal pl-5 space-y-1.5 text-sm">${items}</ol>`;
+          container.appendChild(div);
+        });
+        document.getElementById('interviewResult').classList.remove('hidden');
+        showToast("Panduan wawancara berhasil disusun.", "success");
+      } catch (err) {
+        showToast("Gagal menyusun panduan wawancara: " + err.message, "error");
+      } finally {
+        setBtnLoading('btnGenInterview', 'spinnerInterview', false);
+      }
+    }
+
+    function copyInterviewGuide() {
+      copyRawText(document.getElementById('interviewContent').innerText.trim(), "Panduan wawancara berhasil disalin.");
+    }
+
+    function copyTextById(id) {
+      copyRawText(document.getElementById(id).innerText.trim(), "Teks berhasil disalin.");
+    }
+
+    function copyRawText(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg, "success");
+      } catch (e) {
+        showToast("Gagal menyalin otomatis.", "error");
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    function setBtnLoading(btnId, spinnerId, loading, loadingText, defaultText) {
+      const btn = document.getElementById(btnId);
+      const sp = document.getElementById(spinnerId);
+      btn.disabled = loading;
+      if (loading) {
+        sp.classList.remove('hidden');
+        btn.classList.add('opacity-75', 'cursor-not-allowed');
+        if (loadingText && document.getElementById('btnGenText') && btnId === 'btnGenerate') {
+          document.getElementById('btnGenText').textContent = loadingText;
+        }
+      } else {
+        sp.classList.add('hidden');
+        btn.classList.remove('opacity-75', 'cursor-not-allowed');
+        if (defaultText && document.getElementById('btnGenText') && btnId === 'btnGenerate') {
+          document.getElementById('btnGenText').textContent = defaultText;
+        }
+      }
+    }
+  </script>
+</body>
+</html>
