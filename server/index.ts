@@ -46,13 +46,15 @@ export function createApp(options?: { config?: ServerConfig; geminiService?: Gem
     });
   });
 
-  // Serve built Vite frontend in production
-  const distPath = path.resolve(__dirname, '..', 'dist');
-  if (fs.existsSync(distPath)) {
-    app.use(express.static(distPath));
-    app.get('/{*splat}', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
+  // Serve built Vite frontend in standalone production server (Vercel serves dist/ via CDN)
+  if (!process.env.VERCEL) {
+    const distPath = path.resolve(__dirname, '..', 'dist');
+    if (fs.existsSync(distPath)) {
+      app.use(express.static(distPath));
+      app.get('/{*splat}', (_req, res) => {
+        res.sendFile(path.join(distPath, 'index.html'));
+      });
+    }
   }
 
   app.use(errorHandler);

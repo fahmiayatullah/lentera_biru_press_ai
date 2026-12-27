@@ -60,17 +60,13 @@ npm.cmd run build           # build produksi dist/ & dist-server/
 npm.cmd start               # jalankan di http://localhost:3001
 ```
 
-## Deploy Online (GitHub + Render)
+## Deploy Online (GitHub + Vercel)
 
-Proyek sudah menyertakan [`render.yaml`](./render.yaml) (region Singapura, `healthCheckPath: /api/health`).
+Proyek sudah menyertakan [`vercel.json`](./vercel.json) dan entrypoint serverless [`api/index.js`](./api/index.js) (frontend Vite disajikan lewat CDN Vercel, endpoint `/api/*` dijalankan sebagai Vercel Function Node.js).
 
-1. Push repositori ini ke GitHub (pastikan `.env` **tidak ikut ter-upload** — sudah otomatis diblokir oleh `.gitignore`).
-2. Buka https://dashboard.render.com → **New +** → **Blueprint** (pilih repo Anda) **atau** **Web Service** dengan pengaturan:
-   - **Build Command:** `npm ci --include=dev && npm run build`
-   - **Start Command:** `npm start`
-   - **Health Check Path:** `/api/health`
-3. Isi Environment Variable di dashboard Render:
-   - `NODE_ENV` = `production`
-   - `GEMINI_MODEL` = `gemini-3.5-flash-lite`
+1. Push repositori ini ke GitHub (pastikan `.env` **tidak ikut ter-upload** — otomatis diblokir oleh `.gitignore`).
+2. Buka https://vercel.com/new → login dengan GitHub → pilih repositori `lentera-biru-press-ai`.
+3. Pada bagian **Environment Variables**, tambahkan:
    - `GEMINI_API_KEY` = API key dari Google AI Studio (gunakan kunci baru bila kunci lama pernah dibagikan)
-4. Klik **Deploy** — Render akan menghasilkan URL HTTPS publik `https://<nama-service>.onrender.com`.
+   - `GEMINI_MODEL` = `gemini-3.5-flash-lite`
+4. Klik **Deploy** — Vercel otomatis menjalankan `npm run build` dan menerbitkan URL HTTPS `https://<nama-proyek>.vercel.app`.
