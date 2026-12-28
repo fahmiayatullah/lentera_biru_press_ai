@@ -4,6 +4,21 @@ export function countWords(text: string): number {
   return trimmed.split(/\s+/).length;
 }
 
+export function parseTargetWordCount(wordLength: string, fallback = 500): number {
+  const normalized = wordLength.replace(/[.,]/g, '');
+  const match = normalized.match(/\d+/);
+  if (!match) return fallback;
+  const parsed = Number.parseInt(match[0], 10);
+  if (Number.isNaN(parsed)) return fallback;
+  return Math.min(2500, Math.max(100, parsed));
+}
+
+export function isWithinWordTarget(actualWords: number, targetWords: number): boolean {
+  if (actualWords <= 0 || targetWords <= 0) return false;
+  const margin = Math.max(15, Math.round(targetWords * 0.1));
+  return actualWords >= Math.max(60, targetWords - margin) && actualWords <= targetWords + margin;
+}
+
 export function createId(prefix: string): string {
   const rand =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'

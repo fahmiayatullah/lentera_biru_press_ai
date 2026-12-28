@@ -8,6 +8,7 @@ export interface GenerateOptions {
   responseSchema?: Record<string, unknown>;
   expectJson?: boolean;
   temperature?: number;
+  preferredModel?: string;
 }
 
 export interface GeminiClientLike {
@@ -181,10 +182,13 @@ export class GeminiService {
     return generationConfig;
   }
 
-  private getModelCandidates(): string[] {
+  private getModelCandidates(preferredModel?: string): string[] {
+    const ordered = preferredModel
+      ? [preferredModel, this.config.geminiModel, ...(this.config.geminiFallbackModels ?? [])]
+      : [this.config.geminiModel, ...(this.config.geminiFallbackModels ?? [])];
     const seen = new Set<string>();
     const list: string[] = [];
-    for (const candidate of [this.config.geminiModel, ...(this.config.geminiFallbackModels ?? [])]) {
+    for (const candidate of ordered) {
       if (candidate && !seen.has(candidate)) {
         seen.add(candidate);
         list.push(candidate);
@@ -243,7 +247,7 @@ export class GeminiService {
 
   public async generate(options: GenerateOptions): Promise<GeminiResult> {
     const client = this.getClient();
-    const models = this.getModelCandidates();
+    const models = this.getModelCandidates(options.preferredModel);
     let lastError: unknown;
 
     for (let modelIdx = 0; modelIdx < models.length; modelIdx++) {

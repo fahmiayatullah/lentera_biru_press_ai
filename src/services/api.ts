@@ -16,7 +16,7 @@ export class ApiClientError extends Error {
   }
 }
 
-const REQUEST_TIMEOUT_MS = 50000;
+const REQUEST_TIMEOUT_MS = 55000;
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
@@ -90,7 +90,13 @@ export function generateNewsDraft(payload: {
   targetAudience: string;
   writingStyle: string;
   wordLength: string;
-}): Promise<{ judul: string; isi: string; model: string }> {
+}): Promise<{
+  judul: string;
+  isi: string;
+  model: string;
+  targetWords?: number;
+  actualWords?: number;
+}> {
   return requestJson('/api/ai/news', {
     method: 'POST',
     body: JSON.stringify(payload),

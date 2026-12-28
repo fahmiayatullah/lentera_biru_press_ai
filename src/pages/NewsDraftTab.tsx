@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Check, Copy, Loader2, PencilLine, RefreshCw, RotateCcw } from 'lucide-react';
 import { generateNewsDraft } from '../services/api';
-import { copyToClipboard, countWords } from '../utils/text';
+import {
+  copyToClipboard,
+  countWords,
+  isWithinWordTarget,
+  parseTargetWordCount,
+} from '../utils/text';
 import { VerifyText } from '../components/VerifyText';
 import { ConfirmModal } from '../components/ConfirmModal';
 import type { NewsDraftState } from '../types';
@@ -27,6 +32,7 @@ export function NewsDraftTab({
   const [editMode, setEditMode] = useState(false);
   const [copied, setCopied] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [customWordsError, setCustomWordsError] = useState('');
   const resultRef = useRef<HTMLDivElement>(null);
   const customInputRef = useRef<HTMLInputElement>(null);
 
@@ -36,17 +42,29 @@ export function NewsDraftTab({
   useEffect(() => {
     if (draft.wordLengthPreset === 'Custom') {
       customInputRef.current?.focus();
+    } else {
+      setCustomWordsError('');
     }
   }, [draft.wordLengthPreset]);
 
+  const validateCustomWords = (raw: string): number | null => {
+    const parsed = Number.parseInt(raw.trim(), 10);
+    if (Number.isNaN(parsed) || parsed < 100 || parsed > 2500) {
+      return null;
+    }
+    return parsed;
+  };
+
   const resolveWordLength = () => {
     if (draft.wordLengthPreset === 'Custom') {
-      const parsed = Number.parseInt(draft.customWords.trim(), 10);
-      const safe = !Number.isNaN(parsed) && parsed >= 100 && parsed <= 2500 ? parsed : 500;
+      const safe = validateCustomWords(draft.customWords) ?? 450;
       return `${safe} kata`;
     }
     return draft.wordLengthPreset;
   };
+
+  const targetWordCount = parseTargetWordCount(resolveWordLength());
+  const lengthAligned = isWithinWordTarget(wordCount, targetWordCount);
 
   const handleGenerate = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -55,6 +73,16 @@ export function NewsDraftTab({
       return;
     }
 
+    if (draft.wordLengthPreset === 'Custom' && validateCustomWords(draft.customWords) === null) {
+      const msg = 'Jumlah kata kustom harus di antara 100 sampai 2.500 kata.';
+      setCustomWordsError(msg);
+      onNotify(msg, 'error');
+      customInputRef.current?.focus();
+      return;
+    }
+
+    setCustomWordsError('');
+    const requestedWordLength = resolveWordLength();
     setLoading(true);
     try {
       const res = await generateNewsDraft({
@@ -72,15 +100,21 @@ export function NewsDraftTab({
         newsType: draft.newsType,
         targetAudience: draft.targetAudience,
         writingStyle: draft.writingStyle,
-        wordLength: resolveWordLength(),
+        wordLength: requestedWordLength,
       });
+
+      const generatedBody = res.isi || '';
+      const generatedWords = countWords(generatedBody);
 
       onUpdateDraft({
         resultHeadline: res.judul || 'Naskah Berita',
-        resultBody: res.isi || '',
+        resultBody: generatedBody,
       });
       setEditMode(false);
-      onNotify('Draf berita berhasil disusun.', 'success');
+      onNotify(
+        `Draf berita berhasil disusun (${generatedWords.toLocaleString('id-ID')} kata, target ~${parseTargetWordCount(requestedWordLength).toLocaleString('id-ID')} kata).`,
+        'success',
+      );
       window.setTimeout(() => {
         resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 60);
@@ -380,8 +414,16 @@ export function NewsDraftTab({
               </label>
               <select
                 id="wordLength"
+                name="wordLength"
+                aria-describedby="wordLength-help"
                 value={draft.wordLengthPreset}
-                onChange={(e) => onUpdateDraft({ wordLengthPreset: e.target.value as NewsDraftState['wordLengthPreset'] })}
+                onChange={(e) => {
+                  const next = e.target.value as NewsDraftState['wordLengthPreset'];
+                  onUpdateDraft({
+                    wordLengthPreset: next,
+                    ...(next === 'Custom' && !draft.customWords.trim() ? { customWords: '450' } : {}),
+                  });
+                }}
                 className="field-control font-medium"
               >
                 <option value="300 kata">300 kata</option>
@@ -390,29 +432,52 @@ export function NewsDraftTab({
                 <option value="1.000 kata">1.000 kata</option>
                 <option value="Custom">Custom...</option>
               </select>
+              <p id="wordLength-help" className="mt-1.5 text-[11px] text-editorial-muted leading-snug">
+                Isi berita dikalibrasi mendekati target (±10%).
+              </p>
             </div>
           </div>
 
           {draft.wordLengthPreset === 'Custom' && (
-            <div className="mt-5 pt-5 border-t border-slate-100 max-w-xs">
+            <div className="mt-5 pt-5 border-t border-slate-100 max-w-sm">
               <label htmlFor="customWords" className="field-label">
-                Jumlah Kata Kustom (100–2500)
+                Jumlah Kata Kustom (100–2.500)
               </label>
               <div className="flex items-center gap-2.5">
                 <input
                   ref={customInputRef}
                   type="number"
+                  inputMode="numeric"
                   id="customWords"
+                  name="customWords"
                   min={100}
                   max={2500}
                   step={50}
                   value={draft.customWords}
-                  onChange={(e) => onUpdateDraft({ customWords: e.target.value })}
+                  aria-invalid={customWordsError ? 'true' : undefined}
+                  aria-describedby={customWordsError ? 'customWords-help customWords-error' : 'customWords-help'}
+                  onChange={(e) => {
+                    onUpdateDraft({ customWords: e.target.value });
+                    if (customWordsError) setCustomWordsError('');
+                  }}
+                  onBlur={() => {
+                    if (validateCustomWords(draft.customWords) === null) {
+                      setCustomWordsError('Masukkan angka antara 100 hingga 2.500 kata.');
+                    }
+                  }}
                   placeholder="450"
                   className="field-control w-32"
                 />
                 <span className="text-xs text-editorial-muted font-medium">kata</span>
               </div>
+              <p id="customWords-help" className="mt-1.5 text-[11px] text-editorial-muted">
+                Rentang yang didukung: 100–2.500 kata.
+              </p>
+              {customWordsError && (
+                <p id="customWords-error" role="status" aria-live="polite" className="mt-1 text-xs font-medium text-editorial-red">
+                  {customWordsError}
+                </p>
+              )}
             </div>
           )}
         </fieldset>
@@ -443,12 +508,23 @@ export function NewsDraftTab({
       {hasResult && (
         <section ref={resultRef} className="pt-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-editorial-red">
                 Hasil Berita
               </span>
               <span className="h-3 w-px bg-slate-300" aria-hidden="true" />
-              <span className="text-xs font-medium text-editorial-muted">{wordCount} kata</span>
+              <span className="text-xs font-semibold text-editorial-dark">
+                {wordCount.toLocaleString('id-ID')} kata
+              </span>
+              <span className="text-xs text-editorial-muted">
+                (Target ~{targetWordCount.toLocaleString('id-ID')} kata)
+              </span>
+              {lengthAligned && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 border border-emerald-200/80">
+                  <Check className="w-3 h-3" aria-hidden="true" />
+                  Sesuai target
+                </span>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -559,6 +635,7 @@ export function NewsDraftTab({
         destructive
         onConfirm={() => {
           setConfirmResetOpen(false);
+          setCustomWordsError('');
           onResetDraft();
           setEditMode(false);
           onNotify('Formulir telah direset.', 'info');

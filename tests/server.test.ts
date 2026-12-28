@@ -3,6 +3,11 @@ import type { Server } from 'node:http';
 import { loadConfig } from '../server/config.js';
 import { EDITORIAL_SYSTEM_PROMPT } from '../server/services/editorialPrompt.js';
 import { GeminiService, extractJsonString } from '../server/services/geminiService.js';
+import {
+  generateCalibratedNewsDraft,
+  getWordCountRange,
+  parseTargetWordCount,
+} from '../server/services/newsDraftService.js';
 import { createApp } from '../server/index.js';
 import {
   editorialCheckRequestSchema,
@@ -136,6 +141,83 @@ describe('GeminiService', () => {
     await expect(
       svc.generate({ prompt: 'uji', systemInstruction: 'sys' }),
     ).rejects.toMatchObject({ statusCode: 504, code: 'AI_TIMEOUT' });
+  });
+});
+
+describe('News word-length calibration', () => {
+  it('parses thousand-separated presets and computes word count ranges', () => {
+    expect(parseTargetWordCount('1.000 kata')).toBe(1000);
+    expect(parseTargetWordCount('500 kata')).toBe(500);
+    expect(getWordCountRange(1000)).toMatchObject({ target: 1000, min: 900, max: 1100 });
+    expect(getWordCountRange(300)).toMatchObject({ target: 300, min: 270, max: 330 });
+  });
+
+  it('skips extra calls when draft length is already within range', async () => {
+    const words490 = Array.from({ length: 490 }, (_, i) => `kata${i}`).join(' ');
+    const mockGenerate = vi.fn().mockResolvedValue({
+      text: JSON.stringify({ judul: 'Pas', isi: words490 }),
+    });
+    const svc = new GeminiService({
+      config: baseConfig(),
+      clientFactory: () => ({ models: { generateContent: mockGenerate } }),
+    });
+
+    const input = newsDraftRequestSchema.parse({
+      topic: 'Uji Panjang',
+      location: 'Surabaya',
+      mainFacts: 'Fakta awal.',
+      wordLength: '500 kata',
+    });
+    const result = await generateCalibratedNewsDraft(svc, input);
+    expect(mockGenerate).toHaveBeenCalledTimes(1);
+    expect(result.actualWords).toBe(490);
+    expect(result.targetWords).toBe(500);
+  });
+
+  it('calibrates overly short or long drafts and reuses working fallback model', async () => {
+    const seenModels: string[] = [];
+    const words120 = Array.from({ length: 120 }, (_, i) => `awal${i}`).join(' ');
+    const words295 = Array.from({ length: 295 }, (_, i) => `tepat${i}`).join(' ');
+
+    let calls = 0;
+    const svc = new GeminiService({
+      config: baseConfig({ geminiFallbackModels: ['gemini-3.5-flash-lite'] }),
+      maxRetries: 0,
+      clientFactory: () => ({
+        models: {
+          generateContent: vi.fn().mockImplementation(async ({ model }) => {
+            seenModels.push(model);
+            if (model === 'gemini-4-hydrogen') {
+              const err = new Error('busy') as Error & { status?: number };
+              err.status = 503;
+              throw err;
+            }
+            calls += 1;
+            if (calls === 1) {
+              return { text: JSON.stringify({ judul: 'Pendek', isi: words120 }) };
+            }
+            return { text: JSON.stringify({ judul: 'Pas', isi: words295 }) };
+          }),
+        },
+      }),
+    });
+
+    const input = newsDraftRequestSchema.parse({
+      topic: 'Uji Kalibrasi',
+      location: 'Surabaya',
+      mainFacts: 'Fakta singkat.',
+      wordLength: '300 kata',
+    });
+    const result = await generateCalibratedNewsDraft(svc, input);
+    expect(result.actualWords).toBe(295);
+    expect(result.targetWords).toBe(300);
+    expect(result.model).toBe('gemini-3.5-flash-lite');
+    // Second calibration round goes straight to working fallback model without re-hitting broken primary
+    expect(seenModels).toEqual([
+      'gemini-4-hydrogen',
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash-lite',
+    ]);
   });
 });
 

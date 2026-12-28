@@ -3,6 +3,7 @@ import { metric } from '@vercel/functions';
 import { z } from 'zod';
 import { EDITORIAL_SYSTEM_PROMPT } from '../services/editorialPrompt.js';
 import type { GeminiService } from '../services/geminiService.js';
+import { generateCalibratedNewsDraft } from '../services/newsDraftService.js';
 import {
   editorialCheckOutputSchema,
   editorialCheckRequestSchema,
@@ -11,7 +12,6 @@ import {
   interviewGuideOutputSchema,
   interviewGuideRequestSchema,
   newsDraftRequestSchema,
-  newsOutputSchema,
 } from '../schemas/aiSchemas.js';
 import { AppError } from '../middleware/errorHandler.js';
 
@@ -78,43 +78,15 @@ export function createAiRouter(
   router.post('/ai/news', rateLimiter, async (req: Request, res: Response, next: NextFunction) => {
     await runAiRoute('news', res, next, async () => {
       const data = parseOrThrow(newsDraftRequestSchema, req.body);
-      const prompt = `Tulis naskah berita berdasarkan data berikut. JANGAN menambahkan fakta, detail suasana, petugas, fasilitas, atau reaksi di luar data ini:
-- Jenis: ${data.newsType} | Target: ${data.targetAudience} | Gaya: ${data.writingStyle} | Target Panjang: ${data.wordLength}
-- Judul Sementara: ${data.tempTitle || '(buat judul baru)'}
-- Topik: ${data.topic}
-- Lokasi: ${data.location}
-- Tanggal/Waktu: ${data.eventDate || '-'} / ${data.eventTime || '-'}
-- Narasumber: ${data.sourcePerson || '-'}
-- Kutipan: ${data.quote || '-'}
-- Fakta Utama: ${data.mainFacts}
-- Kronologi: ${data.chronology || '-'}
-- Data/Statistik: ${data.dataStats || '-'}
-- Sumber Tambahan: ${data.additionalSources || '-'}
-
-Keluarkan JSON: {"judul": "...", "isi": "naskah dengan dateline kota dan paragraf pendek dipisah dua newline"}.`;
-
-      const { data: output, model } = await gemini.generateJson(
-        {
-          systemInstruction: EDITORIAL_SYSTEM_PROMPT,
-          prompt,
-          temperature: 0.35,
-          responseSchema: {
-            type: 'OBJECT',
-            properties: {
-              judul: { type: 'STRING' },
-              isi: { type: 'STRING' },
-            },
-            required: ['judul', 'isi'],
-          },
-        },
-        (raw) => newsOutputSchema.parse(raw),
-      );
+      const result = await generateCalibratedNewsDraft(gemini, data);
 
       return {
-        model,
+        model: result.model,
         payload: {
-          judul: output.judul,
-          isi: output.isi,
+          judul: result.judul,
+          isi: result.isi,
+          targetWords: result.targetWords,
+          actualWords: result.actualWords,
         },
       };
     });

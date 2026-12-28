@@ -30,6 +30,8 @@ export const newsDraftRequestSchema = z.object({
   wordLength: z.string().trim().min(1).max(40).default('500 kata'),
 });
 
+export type NewsDraftInput = z.infer<typeof newsDraftRequestSchema>;
+
 export const editorialCheckRequestSchema = z.object({
   text: z
     .string()
