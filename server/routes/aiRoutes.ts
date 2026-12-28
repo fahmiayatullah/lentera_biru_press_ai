@@ -1,4 +1,5 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
+import { metric } from '@vercel/functions';
 import { z } from 'zod';
 import { EDITORIAL_SYSTEM_PROMPT } from '../services/editorialPrompt.js';
 import type { GeminiService } from '../services/geminiService.js';
@@ -27,6 +28,36 @@ function parseOrThrow<T>(schema: z.ZodType<T>, body: unknown): T {
   return result.data;
 }
 
+async function runAiRoute(
+  endpoint: 'news' | 'puebi' | 'headline' | 'interview',
+  res: Response,
+  next: NextFunction,
+  work: () => Promise<{ model: string; payload: Record<string, unknown> }>,
+): Promise<void> {
+  const startedAt = performance.now();
+  let outcome = 'success';
+  let model = 'unknown';
+
+  try {
+    const result = await work();
+    model = result.model;
+    res.json({
+      ...result.payload,
+      model: result.model,
+    });
+  } catch (err) {
+    outcome = err instanceof AppError ? err.code.toLowerCase() : 'internal_error';
+    next(err);
+  } finally {
+    metric('ai.request', 1, { endpoint, outcome, model });
+    metric('ai.duration_ms', Math.round(performance.now() - startedAt), {
+      endpoint,
+      outcome,
+      model,
+    });
+  }
+}
+
 export function createAiRouter(
   gemini: GeminiService,
   rateLimiter: (req: Request, res: Response, next: NextFunction) => void,
@@ -45,7 +76,7 @@ export function createAiRouter(
 
   // 1. Draf Berita (5W+1H & Piramida Terbalik)
   router.post('/ai/news', rateLimiter, async (req: Request, res: Response, next: NextFunction) => {
-    try {
+    await runAiRoute('news', res, next, async () => {
       const data = parseOrThrow(newsDraftRequestSchema, req.body);
       const prompt = `Tulis naskah berita berdasarkan data berikut. JANGAN menambahkan fakta, detail suasana, petugas, fasilitas, atau reaksi di luar data ini:
 - Jenis: ${data.newsType} | Target: ${data.targetAudience} | Gaya: ${data.writingStyle} | Target Panjang: ${data.wordLength}
@@ -79,19 +110,19 @@ Keluarkan JSON: {"judul": "...", "isi": "naskah dengan dateline kota dan paragra
         (raw) => newsOutputSchema.parse(raw),
       );
 
-      res.json({
-        judul: output.judul,
-        isi: output.isi,
+      return {
         model,
-      });
-    } catch (err) {
-      next(err);
-    }
+        payload: {
+          judul: output.judul,
+          isi: output.isi,
+        },
+      };
+    });
   });
 
   // 2. Cek Editorial & PUEBI Otomatis
   router.post('/ai/puebi', rateLimiter, async (req: Request, res: Response, next: NextFunction) => {
-    try {
+    await runAiRoute('puebi', res, next, async () => {
       const data = parseOrThrow(editorialCheckRequestSchema, req.body);
       const prompt = `Audit naskah berita berikut berdasarkan kaidah PUEBI/EYD, tanda baca, tata bahasa baku, kalimat efektif, dan prinsip jurnalistik Indonesia. JANGAN mengubah fakta, nama, angka, atau kutipan.
 
@@ -117,19 +148,19 @@ Keluarkan JSON: {"catatan": ["poin koreksi 1", ...], "naskah_perbaikan": "..."}`
         (raw) => editorialCheckOutputSchema.parse(raw),
       );
 
-      res.json({
-        catatan: output.catatan,
-        naskah_perbaikan: output.naskah_perbaikan,
+      return {
         model,
-      });
-    } catch (err) {
-      next(err);
-    }
+        payload: {
+          catatan: output.catatan,
+          naskah_perbaikan: output.naskah_perbaikan,
+        },
+      };
+    });
   });
 
   // 3. Smart Headline & Angle Generator
   router.post('/ai/headline', rateLimiter, async (req: Request, res: Response, next: NextFunction) => {
-    try {
+    await runAiRoute('headline', res, next, async () => {
       const data = parseOrThrow(headlineAngleRequestSchema, req.body);
       const prompt = `Berdasarkan bahan berikut:
 ${data.context}
@@ -165,19 +196,19 @@ Keluarkan JSON: {"headlines": ["..."], "angles": [{"judul_angle": "...", "penjel
         (raw) => headlineAngleOutputSchema.parse(raw),
       );
 
-      res.json({
-        headlines: output.headlines,
-        angles: output.angles,
+      return {
         model,
-      });
-    } catch (err) {
-      next(err);
-    }
+        payload: {
+          headlines: output.headlines,
+          angles: output.angles,
+        },
+      };
+    });
   });
 
   // 4. Form Wawancara & Narasumber Berbasis AI
   router.post('/ai/interview', rateLimiter, async (req: Request, res: Response, next: NextFunction) => {
-    try {
+    await runAiRoute('interview', res, next, async () => {
       const data = parseOrThrow(interviewGuideRequestSchema, req.body);
       const prompt = `Susun panduan wawancara jurnalistik terstruktur:
 - Topik: ${data.topic}
@@ -214,13 +245,13 @@ Keluarkan JSON: {"bagian": [{"kategori": "...", "pertanyaan": ["..."]}]}`;
         (raw) => interviewGuideOutputSchema.parse(raw),
       );
 
-      res.json({
-        bagian: output.bagian,
+      return {
         model,
-      });
-    } catch (err) {
-      next(err);
-    }
+        payload: {
+          bagian: output.bagian,
+        },
+      };
+    });
   });
 
   return router;

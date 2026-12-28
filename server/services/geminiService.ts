@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import type { ServerConfig } from '../config.js';
 import { AppError } from '../middleware/errorHandler.js';
 
@@ -38,6 +38,9 @@ function isRetryableStatus(err: unknown): boolean {
   if (typeof status === 'number') {
     return status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
   }
+  if (err instanceof Error && err.name === 'AbortError') {
+    return true;
+  }
   const message = err instanceof Error ? err.message.toLowerCase() : '';
   return (
     message.includes('timeout') ||
@@ -45,6 +48,17 @@ function isRetryableStatus(err: unknown): boolean {
     message.includes('econnreset') ||
     message.includes('fetch failed')
   );
+}
+
+function isFallbackEligible(err: unknown): boolean {
+  if (isRetryableStatus(err)) return true;
+  if (typeof err === 'object' && err !== null) {
+    const status =
+      (err as { status?: number; statusCode?: number }).status ??
+      (err as { statusCode?: number }).statusCode;
+    return status === 404;
+  }
+  return false;
 }
 
 function mapGeminiError(err: unknown): AppError {
@@ -136,7 +150,9 @@ export class GeminiService {
       throw new AppError(
         503,
         'AI_NOT_CONFIGURED',
-        'Integrasi Gemini API belum dikonfigurasi di server. Isi GEMINI_API_KEY pada file .env lalu restart server.',
+        process.env.VERCEL
+          ? 'Integrasi Gemini API belum dikonfigurasi di server Vercel. Isi GEMINI_API_KEY pada Environment Variables lalu Redeploy.'
+          : 'Integrasi Gemini API belum dikonfigurasi di server. Isi GEMINI_API_KEY pada file .env lalu restart server.',
       );
     }
     if (!this.client) {
@@ -145,8 +161,7 @@ export class GeminiService {
     return this.client;
   }
 
-  public async generate(options: GenerateOptions): Promise<GeminiResult> {
-    const client = this.getClient();
+  private buildRequestConfig(model: string, options: GenerateOptions): Record<string, unknown> {
     const generationConfig: Record<string, unknown> = {
       systemInstruction: options.systemInstruction,
       temperature: options.temperature ?? 0.4,
@@ -159,57 +174,109 @@ export class GeminiService {
       }
     }
 
-    let lastError: unknown;
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), this.config.aiTimeoutMs);
+    if (model.startsWith('gemini-4-')) {
+      generationConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+    }
 
-      try {
-        const response = await Promise.race([
-          client.models.generateContent({
-            model: this.config.geminiModel,
-            contents: options.prompt,
-            config: {
-              ...generationConfig,
-              abortSignal: controller.signal,
+    return generationConfig;
+  }
+
+  private getModelCandidates(): string[] {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const candidate of [this.config.geminiModel, ...(this.config.geminiFallbackModels ?? [])]) {
+      if (candidate && !seen.has(candidate)) {
+        seen.add(candidate);
+        list.push(candidate);
+      }
+    }
+    return list;
+  }
+
+  private async generateWithModel(
+    client: GeminiClientLike,
+    model: string,
+    generationConfig: Record<string, unknown>,
+    prompt: string,
+    timeoutMs: number,
+  ): Promise<GeminiResult> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await Promise.race([
+        client.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            ...generationConfig,
+            abortSignal: controller.signal,
+          },
+        }),
+        new Promise<never>((_resolve, reject) => {
+          controller.signal.addEventListener(
+            'abort',
+            () => {
+              const abortErr = new Error('Request timed out');
+              abortErr.name = 'AbortError';
+              reject(abortErr);
             },
-          }),
-          new Promise<never>((_resolve, reject) => {
-            controller.signal.addEventListener(
-              'abort',
-              () => {
-                const abortErr = new Error('Request timed out');
-                abortErr.name = 'AbortError';
-                reject(abortErr);
-              },
-              { once: true },
-            );
-          }),
-        ]);
-
-        const text = (response?.text ?? '').trim();
-        if (!text) {
-          throw new AppError(
-            502,
-            'AI_EMPTY_RESPONSE',
-            'Layanan AI tidak mengembalikan teks. Silakan perjelas instruksi lalu coba lagi.',
+            { once: true },
           );
-        }
+        }),
+      ]);
 
-        return {
-          text,
-          model: this.config.geminiModel,
-        };
-      } catch (err) {
-        lastError = err;
-        if (attempt < this.maxRetries && isRetryableStatus(err)) {
-          const delayMs = 600 * 2 ** attempt;
-          await new Promise((resolve) => setTimeout(resolve, delayMs));
-          continue;
+      const text = (response?.text ?? '').trim();
+      if (!text) {
+        throw new AppError(
+          502,
+          'AI_EMPTY_RESPONSE',
+          'Layanan AI tidak mengembalikan teks. Silakan perjelas instruksi lalu coba lagi.',
+        );
+      }
+
+      return { text, model };
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  public async generate(options: GenerateOptions): Promise<GeminiResult> {
+    const client = this.getClient();
+    const models = this.getModelCandidates();
+    let lastError: unknown;
+
+    for (let modelIdx = 0; modelIdx < models.length; modelIdx++) {
+      const model = models[modelIdx];
+      const hasFallback = modelIdx < models.length - 1;
+      const generationConfig = this.buildRequestConfig(model, options);
+      const attemptTimeoutMs = hasFallback
+        ? Math.min(this.config.aiTimeoutMs, 20000)
+        : this.config.aiTimeoutMs;
+      const attempts = hasFallback ? 1 : this.maxRetries + 1;
+
+      for (let attempt = 0; attempt < attempts; attempt++) {
+        try {
+          return await this.generateWithModel(
+            client,
+            model,
+            generationConfig,
+            options.prompt,
+            attemptTimeoutMs,
+          );
+        } catch (err) {
+          lastError = err;
+          if (hasFallback && isFallbackEligible(err)) {
+            console.warn(`[GeminiService] Model ${model} unavailable, switching to fallback.`);
+            break;
+          }
+          if (attempt + 1 < attempts && isRetryableStatus(err) && !(err instanceof Error && err.name === 'AbortError')) {
+            const delayMs = 600 * 2 ** attempt;
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
+            continue;
+          }
+          throw mapGeminiError(err);
         }
-        throw mapGeminiError(err);
-      } finally {
-        clearTimeout(timeoutId);
       }
     }
 

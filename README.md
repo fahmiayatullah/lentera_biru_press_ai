@@ -45,7 +45,8 @@ Salin `.env.example` menjadi `.env`, isi `GEMINI_API_KEY` dari Google AI Studio 
 
 ```env
 GEMINI_API_KEY=your_api_key_here
-GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_MODEL=gemini-4-hydrogen
+GEMINI_FALLBACK_MODELS=gemini-3.5-flash-lite,gemini-3.1-flash-lite
 PORT=3001
 ```
 
@@ -68,5 +69,5 @@ Proyek sudah menyertakan [`vercel.json`](./vercel.json) dan entrypoint serverles
 2. Buka https://vercel.com/new → login dengan GitHub → pilih repositori `lentera-biru-press-ai`.
 3. Pada bagian **Environment Variables**, tambahkan:
    - `GEMINI_API_KEY` = API key dari Google AI Studio (gunakan kunci baru bila kunci lama pernah dibagikan)
-   - `GEMINI_MODEL` = `gemini-3.5-flash-lite`
+   - `GEMINI_MODEL` = `gemini-4-hydrogen` (otomatis fallback ke `gemini-3.5-flash-lite` / `gemini-3.1-flash-lite` bila server sedang padat)
 4. Klik **Deploy** — Vercel otomatis menjalankan `npm run build` dan menerbitkan URL HTTPS `https://<nama-proyek>.vercel.app`.

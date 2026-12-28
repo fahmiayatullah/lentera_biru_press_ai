@@ -14,7 +14,8 @@ import {
 function baseConfig(overrides: Partial<ReturnType<typeof loadConfig>> = {}) {
   return {
     geminiApiKey: 'test-fake-key-never-real',
-    geminiModel: 'gemini-3.5-flash-lite',
+    geminiModel: 'gemini-4-hydrogen',
+    geminiFallbackModels: [],
     port: 0,
     aiTimeoutMs: 5000,
     aiRateLimitMax: 20,
@@ -52,8 +53,43 @@ describe('Server config & schemas', () => {
     expect(cfg.geminiApiKey).toBe('abc');
   });
 
-  it('falls back to gemini-3.5-flash-lite when GEMINI_MODEL is invalid', () => {
-    expect(loadConfig({ GEMINI_MODEL: '../bad?x' }).geminiModel).toBe('gemini-3.5-flash-lite');
+  it('falls back to gemini-4-hydrogen when GEMINI_MODEL is invalid and parses fallback models', () => {
+    expect(loadConfig({ GEMINI_MODEL: '../bad?x' }).geminiModel).toBe('gemini-4-hydrogen');
+    expect(loadConfig({ GEMINI_MODEL: 'gemini-4-hydrogen' }).geminiFallbackModels).toEqual([
+      'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
+    ]);
+    expect(
+      loadConfig({ GEMINI_MODEL: 'gemini-4-hydrogen', GEMINI_FALLBACK_MODELS: 'gemini-3.5-flash-lite, ../bad' })
+        .geminiFallbackModels,
+    ).toEqual(['gemini-3.5-flash-lite']);
+  });
+
+  it('sends thinkingLevel LOW for gemini-4-* models and fails over to fallback on 503', async () => {
+    const seenModels: string[] = [];
+    let seenThinkingLevel: unknown;
+    const svc = new GeminiService({
+      config: baseConfig({ geminiFallbackModels: ['gemini-3.5-flash-lite'] }),
+      maxRetries: 0,
+      clientFactory: () => ({
+        models: {
+          generateContent: vi.fn().mockImplementation(async ({ model, config }) => {
+            seenModels.push(model);
+            if (model === 'gemini-4-hydrogen') {
+              seenThinkingLevel = (config.thinkingConfig as { thinkingLevel?: string } | undefined)?.thinkingLevel;
+              const err = new Error('high demand') as Error & { status?: number };
+              err.status = 503;
+              throw err;
+            }
+            return { text: 'OK fallback' };
+          }),
+        },
+      }),
+    });
+    const res = await svc.generate({ prompt: 'uji', systemInstruction: 'sys' });
+    expect(seenModels).toEqual(['gemini-4-hydrogen', 'gemini-3.5-flash-lite']);
+    expect(seenThinkingLevel).toBe('LOW');
+    expect(res).toEqual({ text: 'OK fallback', model: 'gemini-3.5-flash-lite' });
   });
 
   it('treats placeholder GEMINI_API_KEY values as unconfigured', () => {

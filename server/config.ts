@@ -1,8 +1,13 @@
 import 'dotenv/config';
 
+export const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
+export const DEFAULT_FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+const SAFE_MODEL_REGEX = /^[a-zA-Z0-9._-]+$/;
+
 export interface ServerConfig {
   geminiApiKey: string;
   geminiModel: string;
+  geminiFallbackModels?: string[];
   port: number;
   aiTimeoutMs: number;
   aiRateLimitMax: number;
@@ -34,13 +39,34 @@ function normalizeApiKey(raw: string | undefined): string {
   return trimmed;
 }
 
+function parseFallbackModels(raw: string | undefined, primaryModel: string): string[] {
+  const source =
+    raw === undefined
+      ? DEFAULT_FALLBACK_MODELS
+      : raw
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean);
+
+  const seen = new Set<string>([primaryModel]);
+  const result: string[] = [];
+  for (const candidate of source) {
+    if (SAFE_MODEL_REGEX.test(candidate) && !seen.has(candidate)) {
+      seen.add(candidate);
+      result.push(candidate);
+    }
+  }
+  return result;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const rawModel = (env.GEMINI_MODEL ?? '').trim();
-  const safeModel = /^[a-zA-Z0-9._-]+$/.test(rawModel) ? rawModel : 'gemini-3.5-flash-lite';
+  const safeModel = SAFE_MODEL_REGEX.test(rawModel) ? rawModel : DEFAULT_GEMINI_MODEL;
 
   return {
     geminiApiKey: normalizeApiKey(env.GEMINI_API_KEY),
     geminiModel: safeModel,
+    geminiFallbackModels: parseFallbackModels(env.GEMINI_FALLBACK_MODELS, safeModel),
     port: parsePositiveInt(env.PORT, 3001, 1, 65535),
     aiTimeoutMs: parsePositiveInt(env.AI_TIMEOUT_MS, 45000, 5000, 120000),
     aiRateLimitMax: parsePositiveInt(env.AI_RATE_LIMIT_MAX, 30, 1, 300),
