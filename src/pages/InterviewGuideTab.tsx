@@ -68,7 +68,7 @@ export function InterviewGuideTab({
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lentera-blue">
           Persiapan Liputan
         </p>
-        <h2 className="font-serif text-2xl sm:text-[1.85rem] font-bold tracking-tight text-editorial-dark leading-snug">
+        <h2 className="font-sans text-2xl sm:text-[1.85rem] font-bold tracking-tight text-editorial-dark leading-snug">
           Panduan Wawancara
         </h2>
         <p className="text-sm sm:text-[0.94rem] text-editorial-gray max-w-2xl leading-relaxed">
@@ -179,7 +179,7 @@ export function InterviewGuideTab({
             {result.bagian.map((sec, idx) => (
               <div key={idx} className="space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-[11px] font-semibold text-lentera-blue bg-lentera-blue-light px-2 py-0.5 rounded-md">
+                  <span className="font-sans tabular-nums text-[11px] font-semibold text-lentera-blue bg-lentera-blue-light px-2 py-0.5 rounded-md">
                     {String(idx + 1).padStart(2, '0')}
                   </span>
                   <h4 className="font-semibold text-sm text-editorial-dark tracking-tight">

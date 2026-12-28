@@ -145,7 +145,7 @@ export function NewsDraftTab({
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-editorial-red">
           5W+1H &middot; Piramida Terbalik
         </p>
-        <h2 className="font-serif text-2xl sm:text-[1.85rem] font-bold tracking-tight text-editorial-dark leading-snug">
+        <h2 className="font-sans text-2xl sm:text-[1.85rem] font-bold tracking-tight text-editorial-dark leading-snug">
           Susun Draf Berita
         </h2>
         <p className="text-sm sm:text-[0.94rem] text-editorial-gray max-w-2xl leading-relaxed">
@@ -157,7 +157,7 @@ export function NewsDraftTab({
         {/* Bagian 1 */}
         <fieldset className="editorial-card p-6 sm:p-7">
           <legend className="float-left w-full flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
-            <span className="font-mono text-[11px] font-semibold text-editorial-red bg-red-50 px-2 py-0.5 rounded-md">
+            <span className="font-sans tabular-nums text-[11px] font-semibold text-editorial-red bg-red-50 px-2 py-0.5 rounded-md">
               01
             </span>
             <span className="text-sm font-semibold tracking-tight text-editorial-dark">
@@ -238,7 +238,7 @@ export function NewsDraftTab({
         {/* Bagian 2 */}
         <fieldset className="editorial-card p-6 sm:p-7">
           <legend className="float-left w-full flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
-            <span className="font-mono text-[11px] font-semibold text-editorial-red bg-red-50 px-2 py-0.5 rounded-md">
+            <span className="font-sans tabular-nums text-[11px] font-semibold text-editorial-red bg-red-50 px-2 py-0.5 rounded-md">
               02
             </span>
             <span className="text-sm font-semibold tracking-tight text-editorial-dark">
@@ -278,7 +278,7 @@ export function NewsDraftTab({
         {/* Bagian 3 */}
         <fieldset className="editorial-card p-6 sm:p-7">
           <legend className="float-left w-full flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
-            <span className="font-mono text-[11px] font-semibold text-editorial-red bg-red-50 px-2 py-0.5 rounded-md">
+            <span className="font-sans tabular-nums text-[11px] font-semibold text-editorial-red bg-red-50 px-2 py-0.5 rounded-md">
               03
             </span>
             <span className="text-sm font-semibold tracking-tight text-editorial-dark">
@@ -347,7 +347,7 @@ export function NewsDraftTab({
         {/* Bagian 4 */}
         <fieldset className="editorial-card p-6 sm:p-7">
           <legend className="float-left w-full flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
-            <span className="font-mono text-[11px] font-semibold text-editorial-red bg-red-50 px-2 py-0.5 rounded-md">
+            <span className="font-sans tabular-nums text-[11px] font-semibold text-editorial-red bg-red-50 px-2 py-0.5 rounded-md">
               04
             </span>
             <span className="text-sm font-semibold tracking-tight text-editorial-dark">
@@ -557,10 +557,10 @@ export function NewsDraftTab({
                   aria-label="Edit judul berita"
                   value={draft.resultHeadline}
                   onChange={(e) => onUpdateDraft({ resultHeadline: e.target.value })}
-                  className="field-control font-serif text-xl sm:text-2xl font-bold leading-snug"
+                  className="field-control font-sans text-xl sm:text-2xl font-bold leading-snug"
                 />
               ) : (
-                <h3 className="font-serif text-2xl sm:text-[1.75rem] font-bold text-editorial-dark leading-[1.3] tracking-tight">
+                <h3 className="font-sans text-2xl sm:text-[1.75rem] font-bold text-editorial-dark leading-[1.3] tracking-tight">
                   {draft.resultHeadline || 'Naskah Berita'}
                 </h3>
               )}
@@ -576,12 +576,12 @@ export function NewsDraftTab({
                   aria-label="Edit isi berita"
                   value={draft.resultBody}
                   onChange={(e) => onUpdateDraft({ resultBody: e.target.value })}
-                  className="field-control font-serif text-[1.02rem] leading-[1.9] resize-y"
+                  className="field-control font-sans text-[1.02rem] leading-[1.9] resize-y"
                 />
               ) : (
                 <VerifyText
                   text={draft.resultBody}
-                  className="font-serif text-slate-800 text-[1.02rem] sm:text-[1.06rem] leading-[1.9] max-w-[65ch]"
+                  className="font-sans text-slate-800 text-[1.02rem] sm:text-[1.06rem] leading-[1.9] max-w-[65ch]"
                 />
               )}
             </div>

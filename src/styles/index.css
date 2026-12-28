@@ -2,7 +2,8 @@
 
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-serif: "Merriweather", Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-sans);
+  --font-mono: var(--font-sans);
 
   --color-editorial-red: #b91c1c;
   --color-editorial-red-hover: #991b1b;
@@ -21,6 +22,7 @@
 @layer base {
   html {
     font-family: var(--font-sans);
+    font-size-adjust: from-font;
     color: var(--color-editorial-dark);
     background-color: var(--color-editorial-canvas);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -29,9 +31,26 @@
   }
 
   body {
+    font-family: var(--font-sans);
+    line-height: 1.5;
     background-color: var(--color-editorial-canvas);
     background-image: radial-gradient(circle at 50% 0%, rgba(29, 78, 216, 0.03), transparent 45%);
     background-repeat: no-repeat;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-sans);
+    text-wrap: balance;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
   }
 
   :focus-visible {
@@ -63,6 +82,7 @@
 /* Minimalist editorial form inputs */
 .field-label {
   display: block;
+  font-family: var(--font-sans);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -77,6 +97,7 @@
   border: 1px solid #d8dee6;
   background-color: #fcfcfd;
   padding: 0.68rem 0.9rem;
+  font-family: var(--font-sans);
   font-size: 0.9rem;
   line-height: 1.5;
   color: var(--color-editorial-dark);
@@ -112,6 +133,11 @@
   border: 1px solid rgba(226, 232, 240, 0.95);
   border-radius: 1.25rem;
   box-shadow: 0 10px 35px -10px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.editorial-sheet p {
+  text-wrap: pretty;
+  overflow-wrap: break-word;
 }
 
 /* Verification highlight pill */

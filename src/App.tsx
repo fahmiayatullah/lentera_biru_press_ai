@@ -104,7 +104,7 @@ export default function App() {
                 aria-hidden="true"
               />
               <div className="min-w-0">
-                <h1 className="font-serif text-[1.05rem] sm:text-[1.35rem] font-bold tracking-tight text-editorial-dark leading-none whitespace-nowrap">
+                <h1 className="font-sans text-[1.05rem] sm:text-[1.35rem] font-bold tracking-tight text-editorial-dark leading-none whitespace-nowrap">
                   Lentera Biru <span className="text-editorial-red">Press</span>
                 </h1>
                 <p className="text-[11px] tracking-wide text-editorial-muted mt-1 hidden sm:block">
@@ -114,7 +114,7 @@ export default function App() {
             </div>
 
             <span
-              className={`inline-flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-medium tracking-wide border px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full shrink-0 ${aiBadge.cls}`}
+              className={`font-sans inline-flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-medium tracking-wide border px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full shrink-0 ${aiBadge.cls}`}
               title={health?.model ? `Model aktif: ${health.model}` : undefined}
             >
               <span className={`w-1.5 h-1.5 rounded-full ${aiBadge.dot}`} aria-hidden="true" />
@@ -144,9 +144,9 @@ export default function App() {
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setActiveTab(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, index)}
-                  className="nav-tab shrink-0 inline-flex items-baseline gap-2 pb-3.5 text-xs sm:text-[13px] font-semibold cursor-pointer whitespace-nowrap"
+                  className="nav-tab font-sans shrink-0 inline-flex items-baseline gap-2 pb-3.5 text-xs sm:text-[13px] font-semibold cursor-pointer whitespace-nowrap"
                 >
-                  <span className="font-mono text-[10px] opacity-50">{tab.index}</span>
+                  <span className="font-sans tabular-nums text-[10px] opacity-50">{tab.index}</span>
                   <span>{tab.label}</span>
                 </button>
               );

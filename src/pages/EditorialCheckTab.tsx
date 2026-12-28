@@ -50,7 +50,7 @@ export function EditorialCheckTab({
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-lentera-blue">
           EYD &middot; Tata Bahasa &middot; Presisi
         </p>
-        <h2 className="font-serif text-2xl sm:text-[1.85rem] font-bold tracking-tight text-editorial-dark leading-snug">
+        <h2 className="font-sans text-2xl sm:text-[1.85rem] font-bold tracking-tight text-editorial-dark leading-snug">
           Cek Editorial &amp; PUEBI
         </h2>
         <p className="text-sm sm:text-[0.94rem] text-editorial-gray max-w-2xl leading-relaxed">
@@ -68,7 +68,7 @@ export function EditorialCheckTab({
             rows={9}
             value={inputText}
             onChange={(e) => onChangeInput(e.target.value)}
-            className="field-control font-serif text-[0.97rem] leading-[1.85] resize-y"
+            className="field-control font-sans text-[0.97rem] leading-[1.85] resize-y"
             placeholder="Tempel naskah berita di sini atau klik 'Cek PUEBI' dari halaman Draf Berita..."
           />
         </div>
@@ -107,7 +107,7 @@ export function EditorialCheckTab({
               <ul className="space-y-2.5 text-sm text-amber-950/90 leading-relaxed">
                 {result.catatan.map((note, idx) => (
                   <li key={idx} className="flex gap-3">
-                    <span className="font-mono text-[11px] text-amber-700 mt-0.5 shrink-0">
+                    <span className="font-sans tabular-nums text-[11px] font-medium text-amber-700 mt-0.5 shrink-0">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <span>{note}</span>
@@ -144,7 +144,7 @@ export function EditorialCheckTab({
             </div>
             <VerifyText
               text={result.naskah_perbaikan}
-              className="font-serif text-slate-800 text-[1.02rem] leading-[1.9] max-w-[65ch]"
+              className="font-sans text-slate-800 text-[1.02rem] leading-[1.9] max-w-[65ch]"
             />
           </article>
         </div>

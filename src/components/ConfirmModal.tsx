@@ -60,7 +60,7 @@ export function ConfirmModal({
       }}
     >
       <div className="p-7">
-        <h2 id={titleId} className="font-serif text-lg font-bold text-editorial-dark mb-2">
+        <h2 id={titleId} className="font-sans text-lg font-bold text-editorial-dark mb-2">
           {title}
         </h2>
         <p id={descId} className="text-sm text-editorial-gray leading-relaxed mb-7">
